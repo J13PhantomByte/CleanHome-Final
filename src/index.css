@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Official CleanHome Brand Palette */
+    --primary-green: #173C32;
+    --secondary-green: #245746;
+    --mint-accent: #A6E3C6;
+    --cream-bg: #F6F2E9;
+    --surface-white: #FFFFFF;
+    --main-text: #1C2A24;
+    --secondary-text: #56665E;
+    --error: #B42318;
+    --success: #1B6B46;
+    --warning: #9A5B13;
+    --surface-border: rgba(23, 60, 50, 0.1);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: var(--main-text);
+    background-color: var(--cream-bg);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-serif-luxury {
+    font-family: 'Playfair Display', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  /* Accessible interaction affordances (R-39) */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* Selective Soft Neumorphism Surface (used purposefully for key interactive containers) */
+.neu-surface {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(23, 60, 50, 0.08);
+  border-radius: 1rem;
+  box-shadow:
+    6px 6px 18px rgba(23, 60, 50, 0.06),
+    -4px -4px 12px rgba(255, 255, 255, 0.85);
+  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, transform 0.2s ease;
+}
+
+.neu-surface:hover {
+  border-color: rgba(23, 60, 50, 0.16);
+  box-shadow:
+    8px 10px 24px rgba(23, 60, 50, 0.09),
+    -4px -4px 14px rgba(255, 255, 255, 0.9);
+}
+
+.clean-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(23, 60, 50, 0.09);
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 12px rgba(23, 60, 50, 0.04);
+  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.clean-card:hover {
+  box-shadow: 0 6px 22px rgba(23, 60, 50, 0.08);
+  border-color: rgba(23, 60, 50, 0.18);
+}
+
+.clean-card-flat {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(23, 60, 50, 0.1);
+  border-radius: 0.75rem;
+}
+
+/* Accessible Keyboard Focus Indicator (R-32) */
+.focus-clean {
+  outline: none;
+}
+.focus-clean:focus-visible {
+  outline: 2px solid #173C32;
+  outline-offset: 2px;
+}
+
+/* Tabular Figures for Financial & Operational Metrics */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Respect prefers-reduced-motion (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Leaflet map container stacking safety */
+.leaflet-container {
+  z-index: 10;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}

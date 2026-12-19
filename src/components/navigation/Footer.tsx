@@ -196,7 +196,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
-                  href="https://wa.me/6281234567890?text=Halo%20CleanHome%2C%20saya%20ingin%20konsultasi%20pemesanan%20layanan%20kebersihan"
+                  href="https://wa.me/6281553408728?text=Halo%20CleanHome%2C%20saya%20ingin%20konsultasi%20pemesanan%20layanan%20kebersihan"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-start gap-2.5 py-1 hover:text-white transition-colors focus-clean"
@@ -205,7 +205,7 @@ export const Footer: React.FC = () => {
                   <Phone className="w-4 h-4 text-[#A6E3C6] shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="text-xs">
                     <span className="block font-medium text-white group-hover:underline">
-                      0812-3456-7890 (WhatsApp)
+                      +62 815-5340-8728 (WhatsApp)
                     </span>
                     <span className="text-[11px] text-[#A6E3C6]">
                       Konsultasi & Penjadwalan Cepat

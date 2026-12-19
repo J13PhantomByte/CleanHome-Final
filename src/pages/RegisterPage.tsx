@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { registerSchema } from '../schemas';
@@ -22,6 +22,7 @@ export const RegisterPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
+  const submittingRef = useRef(false);
 
   // Local preview modal for testing Register with Google before live Supabase credentials are configured
   const [showLocalGoogleModal, setShowLocalGoogleModal] = useState(false);
@@ -30,6 +31,8 @@ export const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isGoogleSubmitting) return;
+
     setServerError(null);
     setErrors({});
 
@@ -52,19 +55,26 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
-    const result = await signUp({ email, password, fullName, phone });
-    setIsSubmitting(false);
+    try {
+      const result = await signUp({ email, password, fullName, phone });
 
-    if (result.error) {
-      setServerError(result.error);
-      return;
-    }
+      if (result.error) {
+        setServerError(result.error);
+        return;
+      }
 
-    if (result.requiresVerification) {
-      setNeedsVerification(true);
-    } else {
-      navigate('/dashboard', { replace: true });
+      if (result.requiresVerification) {
+        setNeedsVerification(true);
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
+    } catch {
+      setServerError('Permintaan Anda belum dapat diselesaikan saat ini. Silakan coba kembali beberapa saat lagi.');
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 

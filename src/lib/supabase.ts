@@ -169,10 +169,20 @@ export const supabase: SupabaseClient = isSupabaseConfigured
 export function sanitizeErrorMessage(error: unknown): string {
   if (!error) return 'Terjadi kendala tidak terduga. Silakan coba kembali.';
 
+  const errorObj = typeof error === 'object' && error !== null ? (error as Record<string, unknown>) : null;
   const message =
     typeof error === 'string'
       ? error
-      : (error as { message?: string }).message || '';
+      : typeof errorObj?.message === 'string'
+        ? errorObj.message
+        : '';
+  const code =
+    typeof errorObj?.code === 'string'
+      ? errorObj.code.trim().toLowerCase()
+      : typeof errorObj?.error_code === 'string'
+        ? errorObj.error_code.trim().toLowerCase()
+        : '';
+  const status = typeof errorObj?.status === 'number' ? errorObj.status : undefined;
 
   const lower = message.toLowerCase();
 
@@ -195,13 +205,15 @@ export function sanitizeErrorMessage(error: unknown): string {
     message.includes('Pesanan tidak ditemukan') ||
     message.includes('Layanan tidak ditemukan') ||
     message.includes('Data pembayaran tidak ditemukan') ||
-    message.includes('Terlalu banyak percobaan')
+    message.includes('Terlalu banyak percobaan') ||
+    message.includes('Pengiriman email sedang mencapai batas')
   ) {
     return message;
   }
 
   // Detect uninitialized Supabase RPCs safely (without exposing SQL or function names)
   if (
+    code === 'pgrst202' ||
     lower.includes('could not find the function') ||
     lower.includes('pgrst202') ||
     (lower.includes('function') && lower.includes('does not exist'))
@@ -209,18 +221,54 @@ export function sanitizeErrorMessage(error: unknown): string {
     return 'Database Supabase belum selesai diinisialisasi. Jalankan ulang file supabase/setup.sql di Supabase SQL Editor lalu coba kembali.';
   }
 
-  // Authentication error mapping
-  if (lower.includes('invalid login credentials') || lower.includes('invalid_grant')) {
+  // Rate limiting & email quota mapping (check specific email limit before generic 429)
+  if (
+    code === 'over_email_send_rate_limit' ||
+    lower.includes('over_email_send_rate_limit') ||
+    lower.includes('email rate limit')
+  ) {
+    return 'Pengiriman email sedang mencapai batas. Silakan coba kembali beberapa saat lagi.';
+  }
+  if (
+    code === 'over_request_rate_limit' ||
+    status === 429 ||
+    lower.includes('too many requests') ||
+    lower.includes('rate limit')
+  ) {
+    return 'Terlalu banyak percobaan dalam waktu singkat. Silakan tunggu beberapa menit lalu coba kembali.';
+  }
+
+  // Authentication error mapping (uses both GoTrue error.code and message)
+  if (
+    code === 'invalid_credentials' ||
+    code === 'invalid_grant' ||
+    lower.includes('invalid login credentials') ||
+    lower.includes('invalid_grant')
+  ) {
     return 'Email atau kata sandi yang Anda masukkan salah.';
   }
-  if (lower.includes('user already registered') || lower.includes('already exists')) {
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    lower.includes('user already registered') ||
+    lower.includes('already exists')
+  ) {
     return 'Alamat email ini sudah terdaftar. Silakan masuk.';
   }
-  if (lower.includes('email not confirmed')) {
+  if (code === 'email_not_confirmed' || lower.includes('email not confirmed')) {
     return 'Alamat email Anda belum diverifikasi. Silakan periksa kotak masuk email Anda.';
   }
-  if (lower.includes('password should be at least')) {
-    return 'Kata sandi minimal 8 karakter.';
+  if (code === 'weak_password' || lower.includes('password should be at least')) {
+    return 'Kata sandi belum memenuhi ketentuan keamanan. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.';
+  }
+  if (code === 'invalid_email' || code === 'email_address_invalid') {
+    return 'Format alamat email tidak valid.';
+  }
+  if (code === 'signup_disabled' || code === 'email_provider_disabled') {
+    return 'Pendaftaran dengan email sedang tidak tersedia sementara. Silakan gunakan Google atau hubungi Admin.';
+  }
+  if (code === 'validation_failed') {
+    return 'Data yang dimasukkan belum valid. Periksa kembali alamat email dan kata sandi Anda.';
   }
   if (lower.includes('jwt expired') || lower.includes('token is expired')) {
     return 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.';
@@ -228,7 +276,7 @@ export function sanitizeErrorMessage(error: unknown): string {
   if (lower.includes('row-level security') || lower.includes('permission denied')) {
     return 'Akses ditolak. Anda tidak memiliki izin untuk mengakses data ini.';
   }
-  if (lower.includes('network') || lower.includes('failed to fetch')) {
+  if (lower.includes('network') || lower.includes('failed to fetch') || lower.includes('fetch failed')) {
     return 'Koneksi jaringan terputus. Pastikan sambungan internet Anda aktif.';
   }
   if (lower.includes('access_denied') || lower.includes('user cancelled') || lower.includes('user_cancelled')) {
@@ -239,6 +287,9 @@ export function sanitizeErrorMessage(error: unknown): string {
   }
   if (lower.includes('oauth') && (lower.includes('not configured') || lower.includes('disabled'))) {
     return 'Layanan masuk dengan Google saat ini sedang tidak tersedia. Silakan gunakan email dan kata sandi.';
+  }
+  if (code === 'unexpected_failure' || status === 500) {
+    return 'Terjadi gangguan pada layanan autentikasi. Silakan coba kembali beberapa saat lagi.';
   }
 
   // Generic safe fallback (never leaks SQL, table names, or stack traces)

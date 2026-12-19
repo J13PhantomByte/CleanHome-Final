@@ -62,6 +62,67 @@ describe('Security, Workflow Integrity & Information Disclosure Prevention Tests
         'Jendela otorisasi Google ditutup sebelum proses selesai.'
       );
     });
+
+    it('maps over_email_send_rate_limit and HTTP 429 safely instead of generic fallback', () => {
+      const rateLimitErr = {
+        name: 'AuthApiError',
+        status: 429,
+        code: 'over_email_send_rate_limit',
+        message: 'email rate limit exceeded',
+      };
+      const sanitized = sanitizeErrorMessage(rateLimitErr);
+      expect(sanitized).toBe(
+        'Pengiriman email sedang mencapai batas. Silakan coba kembali beberapa saat lagi.'
+      );
+      expect(sanitized).not.toBe(
+        'Permintaan Anda belum dapat diselesaikan saat ini. Silakan coba kembali beberapa saat lagi.'
+      );
+
+      expect(
+        sanitizeErrorMessage({
+          status: 429,
+          code: 'over_request_rate_limit',
+          message: 'Too many requests',
+        })
+      ).toContain('Terlalu banyak percobaan');
+
+      expect(
+        sanitizeErrorMessage({
+          error_code: 'over_email_send_rate_limit',
+          message: 'rate limited',
+        })
+      ).toContain('Pengiriman email sedang mencapai batas');
+    });
+
+    it('maps Supabase Auth registration error codes safely without exposing internals', () => {
+      expect(sanitizeErrorMessage({ code: 'user_already_exists', message: 'User exists' })).toBe(
+        'Alamat email ini sudah terdaftar. Silakan masuk.'
+      );
+      expect(sanitizeErrorMessage({ code: 'email_exists', message: 'Email exists' })).toBe(
+        'Alamat email ini sudah terdaftar. Silakan masuk.'
+      );
+      expect(sanitizeErrorMessage({ code: 'weak_password', message: 'Password weak' })).toContain(
+        'minimal 8 karakter'
+      );
+      expect(sanitizeErrorMessage({ code: 'email_address_invalid', message: 'bad' })).toBe(
+        'Format alamat email tidak valid.'
+      );
+      expect(sanitizeErrorMessage({ code: 'signup_disabled', message: 'disabled' })).toContain(
+        'tidak tersedia sementara'
+      );
+      expect(sanitizeErrorMessage({ code: 'email_provider_disabled', message: 'disabled' })).toContain(
+        'tidak tersedia sementara'
+      );
+      expect(sanitizeErrorMessage({ code: 'validation_failed', message: 'invalid' })).toContain(
+        'belum valid'
+      );
+      expect(sanitizeErrorMessage({ message: 'TypeError: Failed to fetch' })).toContain(
+        'Koneksi jaringan terputus'
+      );
+      expect(sanitizeErrorMessage({ status: 500, code: 'unexpected_failure', message: 'boom' })).toContain(
+        'layanan autentikasi'
+      );
+    });
   });
 
   describe('Booking Security & Anti-Conflict Invariants', () => {

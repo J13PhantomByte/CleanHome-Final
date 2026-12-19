@@ -426,10 +426,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
+      const emailRedirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+
       const { data, error } = await supabase.auth.signUp({
         email: normalizedEmail,
         password,
         options: {
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
           data: {
             full_name: fullName.trim(),
             phone: phone.trim(),
@@ -450,10 +454,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const requiresVerification = Boolean(data.user && !data.session);
       if (data.session?.user) {
-        await supabase
+        localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+        setSession(data.session);
+        setUser(data.session.user);
+        const { error: profileError } = await supabase
           .from('profiles')
           .update({ full_name: fullName.trim(), phone: phone.trim() })
           .eq('id', data.session.user.id);
+        // Trigger handle_new_user initializes the profile row; ignore non-fatal update errors here
+        void profileError;
         await fetchLiveProfile(data.session.user.id);
       }
 
